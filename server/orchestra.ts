@@ -2092,6 +2092,11 @@ Markdown, 한국어, 2,000자 이내.${instructions ? `\n\n사용자가 요약�
       }
     }
     this.goalAutoNext.delete(id);
+    // Already over: the screen that offered Stop missed the end, so send it the chat as it is.
+    if (session.status !== "running" && !this.controllers.has(id) && !goals.length) {
+      this.broadcast(session);
+      return session;
+    }
     this.controllers.get(id)?.abort();
     this.finishStopped(session);
     if (session.goal && !session.goal.stopped && session.goal.items.length) this.endGoal(session, "사용자가 중지했습니다.", "stopped");
@@ -2191,6 +2196,8 @@ Markdown, 한국어, 2,000자 이내.${instructions ? `\n\n사용자가 요약�
     const message = error instanceof Error ? error.message : String(error);
     // The chat already shows why (a sign-in error with its login button): no second, vaguer line.
     if (!(error instanceof AlreadyShownError)) this.event(session, session.agent, "error", message);
+    // No new line to carry the end: tell the app anyway, or it shows the chat working until a reload.
+    else this.broadcast(session);
     if (session.steward) void this.stewardTurnEnded(session, "error").catch(() => undefined);
     this.afterTurn(session, "error", false);
     this.stewardIdle(session, "error");
